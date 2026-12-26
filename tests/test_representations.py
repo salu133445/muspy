@@ -1,5 +1,6 @@
 """Test cases for representations."""
 import numpy as np
+import pytest
 
 import muspy
 
@@ -583,3 +584,33 @@ def test_pianoroll_representation_encode_velocity():
     assert encoded.shape == (55, 128)
     assert encoded.dtype == np.bool
     assert encoded.sum() == 6 * 9
+
+
+@pytest.mark.parametrize("use_hold_state", [False, True])
+def test_pitch_representation_with_rests(use_hold_state):
+    notes = [
+        muspy.Note(time=0, pitch=60, duration=2),
+        muspy.Note(time=4, pitch=62, duration=2),
+    ]
+    music = muspy.Music(tracks=[muspy.Track(notes=notes)])
+
+    encoded = muspy.to_pitch_representation(music, use_hold_state)
+    decoded = muspy.from_pitch_representation(
+        encoded, use_hold_state=use_hold_state
+    )
+
+    assert encoded[2:4].ravel().tolist() == [128, 128]
+    assert decoded[0].notes == notes
+
+
+def test_pitch_representation_int8_without_rests():
+    music = muspy.Music(tracks=[muspy.Track(notes=[muspy.Note(0, 60, 2)])])
+
+    encoded = muspy.to_pitch_representation(music, dtype=np.int8)
+
+    assert encoded.ravel().tolist() == [60, 60]
+
+
+def test_pitch_representation_rejects_two_columns():
+    with pytest.raises(ValueError):
+        muspy.from_pitch_representation(np.zeros((4, 2), int))

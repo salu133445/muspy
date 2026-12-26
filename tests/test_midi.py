@@ -2,6 +2,7 @@
 import tempfile
 from pathlib import Path
 
+import mido
 import numpy as np
 import pytest
 
@@ -336,3 +337,42 @@ def test_write_pretty_midi_backend():
     assert loaded[0].program == 0
     assert not loaded[0].is_drum
     assert loaded[0].name == "Melody"
+
+
+@pytest.mark.parametrize("mode", ["fifo", "lifo", "all"])
+def test_duplicate_note_mode_closes_note_at_note_off(mode):
+    track = mido.MidiTrack(
+        [
+            mido.Message("note_on", note=60, velocity=80, time=0),
+            mido.Message("note_off", note=60, velocity=0, time=480),
+            mido.MetaMessage("end_of_track", time=4320),
+        ]
+    )
+    midi = mido.MidiFile(ticks_per_beat=480, tracks=[track])
+
+    music = muspy.from_mido(midi, duplicate_note_mode=mode)
+
+    assert music.tracks[0].notes[0].duration == 480
+
+
+def test_in_memory_round_trip_keeps_times_and_annotations():
+    music = muspy.Music(
+        tempos=[muspy.Tempo(0, 120), muspy.Tempo(96, 120)],
+        annotations=[
+            muspy.Annotation(time=24, annotation="hello", group="text"),
+            muspy.Annotation(time=48, annotation="chorus", group="marker"),
+        ],
+        tracks=[muspy.Track(notes=[muspy.Note(0, 60, 96)])],
+    )
+
+    decoded = muspy.from_mido(muspy.to_mido(music))
+
+    assert decoded.tempos == music.tempos
+    assert decoded.annotations == music.annotations
+    assert decoded.tracks[0].notes == music.tracks[0].notes
+
+
+def test_missing_title_is_none():
+    midi = mido.MidiFile(tracks=[mido.MidiTrack()])
+
+    assert muspy.from_mido(midi).metadata.title is None

@@ -49,8 +49,10 @@ def from_pitch_representation(
         raise TypeError("Array must be of type int.")
 
     # Find the note boundaries
+    # Accept shapes (T,) and (T, 1), and reject anything wider
+    array = array.reshape(len(array))
     notes: List[Note] = []
-    diff = np.diff(array.flatten(), prepend=-1, append=-1)
+    diff = np.diff(array, prepend=-1, append=-1)
     boundaries = np.nonzero(diff)[0]
 
     # Decode pitches
