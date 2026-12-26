@@ -146,7 +146,9 @@ def to_mido_meta_track(music: "Music") -> MidiTrack:
         # Marker messages
         if annotation.group == "marker":
             meta_track.append(
-                MetaMessage("marker", text=annotation.annotation)
+                MetaMessage(
+                    "marker", time=annotation.time, text=annotation.annotation
+                )
             )
         # Text messages
         elif isinstance(annotation.annotation, str):
@@ -157,7 +159,8 @@ def to_mido_meta_track(music: "Music") -> MidiTrack:
             )
 
     # End of track message
-    meta_track.append(MetaMessage("end_of_track"))
+    end = max((msg.time for msg in meta_track), default=0)
+    meta_track.append(MetaMessage("end_of_track", time=end))
 
     # Convert to delta time
     to_delta_time(meta_track)
@@ -279,7 +282,8 @@ def to_mido_track(
         )
 
     # End of track message
-    midi_track.append(MetaMessage("end_of_track"))
+    end = max((msg.time for msg in midi_track), default=0)
+    midi_track.append(MetaMessage("end_of_track", time=end))
 
     # Convert to delta time
     to_delta_time(midi_track)

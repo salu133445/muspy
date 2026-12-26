@@ -54,9 +54,13 @@ def to_pitch_representation(
     length = max((note.end for note in notes))
     array = np.zeros((length, 1), dtype)
 
-    # Fill the array with rests
-    if use_hold_state:
-        array.fill(128)
+    # Fill the time steps that no note covers with rests. 128 does not fit
+    # in every integer type (e.g., int8), so it is only written if needed.
+    is_rest = np.ones(length, bool)
+    for note in notes:
+        is_rest[note.time : note.end] = False
+    if is_rest.any():
+        array[is_rest] = 128
 
     # Encode note pitches
     for note in notes:

@@ -66,9 +66,12 @@ def from_pypianoroll_track(
 
     """
     # Convert piano roll to notes
-    notes = _pianoroll_to_notes(
-        track.pianoroll, track.pianoroll.dtype == np.bool_, default_velocity
-    )
+    pianoroll = track.pianoroll
+    encode_velocity = pianoroll.dtype != np.bool_
+    if encode_velocity:
+        # MIDI velocities stop at 127, as in Pypianoroll's own MIDI output
+        pianoroll = np.minimum(pianoroll, 127)
+    notes = _pianoroll_to_notes(pianoroll, encode_velocity, default_velocity)
     return Track(
         notes=notes,
         name=track.name if track.name else None,

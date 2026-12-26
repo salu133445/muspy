@@ -235,8 +235,8 @@ def from_mido(midi: MidiFile, duplicate_note_mode: str = "fifo") -> Music:
                     )
                     del active_notes[note_key][-1]
 
-                # 'close_all' - close all note on messages
-                elif duplicate_note_mode.lower() == "close_all":
+                # 'all' - close all note on messages
+                elif duplicate_note_mode.lower() == "all":
                     for onset, velocity in active_notes[note_key]:
                         track.notes.append(
                             Note(
@@ -298,7 +298,7 @@ def from_mido(midi: MidiFile, duplicate_note_mode: str = "fifo") -> Music:
 
     # Meta data
     metadata = Metadata(
-        title=str(song_title),
+        title=None if song_title is None else str(song_title),
         source_format="midi",
         copyright=" ".join(copyrights) if copyrights else None,
     )
@@ -310,6 +310,7 @@ def from_mido(midi: MidiFile, duplicate_note_mode: str = "fifo") -> Music:
         key_signatures=key_signatures,
         time_signatures=time_signatures,
         lyrics=lyrics,
+        annotations=annotations,
         tracks=music_tracks,
     )
 
